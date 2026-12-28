@@ -1,5 +1,6 @@
 import json
 import os
+import pytest
 
 from .logger import LogLevel, get_log, remove_contextvars, set_contextvars, set_level
 
@@ -56,3 +57,25 @@ def test_contextvars(capsys):
     log = json.loads(stdout)
 
     assert not "country" in log
+
+
+def test_set_level_from_string(capsys):
+    set_level("WARNING")
+    get_log().info("suppressed")
+    stdout, _ = capsys.readouterr()
+    assert stdout == ""
+
+    get_log().warning("shown")
+    stdout, _ = capsys.readouterr()
+    log = json.loads(stdout)
+    assert log["level"] == 40
+    assert log["msg"] == "shown"
+
+    set_level("debug")
+    get_log().debug("dbg")
+    stdout, _ = capsys.readouterr()
+    assert json.loads(stdout)["level"] == 20
+
+    with pytest.raises(ValueError, match="Unknown log level"):
+        set_level("NOT_A_LEVEL")
+
