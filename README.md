@@ -32,9 +32,9 @@ pip install --upgrade linz-logger
 ```python
 from os import environ
 
-from linz_logger import get_log, set_level, LogLevel
+from linz_logger import get_log, set_contextvars, set_level
 
-set_level(LogLevel[environ.get("LOGLEVEL", "WARNING").lower()].value)
+set_level(environ.get("LOGLEVEL", "WARNING"))
 set_contextvars({"country": "NZ"}) # remove_contextvars(["country"]) to remove a key
 get_log().error('Hello World', key="value")
 # {"key": "value", "level": 50, "time": 1601555605017, "v": 1, "pid": 311800, "id": "01G9XAA1MCMX2K9NZN9GJJHN71", "msg": "Hello World", "hostname": "Ubuntu1", "country": "NZ"}

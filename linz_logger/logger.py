@@ -3,7 +3,7 @@ import time
 from enum import Enum
 from functools import partial
 from platform import node
-from typing import Any, MutableMapping
+from typing import Any, MutableMapping, Union
 
 import structlog
 from structlog.contextvars import bind_contextvars, clear_contextvars, merge_contextvars, unbind_contextvars
@@ -35,12 +35,22 @@ ulid = str(ULID())
 clear_contextvars()
 
 
-def set_level(level: LogLevel):
+def set_level(level: Union[LogLevel, str]):
     """
-    Set the loggging level.
+    Set the logging level.
     All logs less than the given value will not be displayed.
+
+    Accepts either a :class:`LogLevel` member or a case-insensitive level name
+    string (for example ``"DEBUG"`` or ``"warning"``).
     """
     global current_level
+    if isinstance(level, str):
+        key = level.strip().lower()
+        try:
+            level = LogLevel[key]
+        except KeyError as exc:
+            valid = ", ".join(member.name for member in LogLevel)
+            raise ValueError(f"Unknown log level {level!r}; expected one of: {valid}") from exc
     current_level = level
 
 
