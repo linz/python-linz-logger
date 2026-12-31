@@ -39,3 +39,19 @@ set_contextvars({"country": "NZ"}) # remove_contextvars(["country"]) to remove a
 get_log().error('Hello World', key="value")
 # {"key": "value", "level": 50, "time": 1601555605017, "v": 1, "pid": 311800, "id": "01G9XAA1MCMX2K9NZN9GJJHN71", "msg": "Hello World", "hostname": "Ubuntu1", "country": "NZ"}
 ```
+
+### Per-logger levels
+
+Pass a `LogLevel` to `get_log` to set a minimum level for one logger. Loggers
+created without a level continue to follow changes made with `set_level`.
+
+```python
+from linz_logger import LogLevel, get_log, set_level
+
+worker = get_log(level=LogLevel.debug)
+app = get_log()
+
+set_level(LogLevel.warning)
+worker.debug("Processing batch")  # emitted
+app.debug("Processing batch")     # filtered out
+```

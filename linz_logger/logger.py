@@ -8,6 +8,7 @@ from typing import Any, MutableMapping
 import structlog
 from structlog.contextvars import bind_contextvars, clear_contextvars, merge_contextvars, unbind_contextvars
 from structlog.exceptions import DropEvent
+from structlog.typing import Processor
 from ulid import ULID
 
 
@@ -62,11 +63,12 @@ def remove_contextvars(keys):
     unbind_contextvars(*keys)
 
 
-def level_filter(_, __, event_dict: MutableMapping[str, Any]):
+def level_filter(_, __, event_dict: MutableMapping[str, Any], *, level: LogLevel | None = None):
     """
     Silently drop logs lower than the set level.
     """
-    if event_dict.get("level", 0) < current_level.value:
+    threshold = current_level if level is None else level
+    if event_dict.get("level", 0) < threshold.value:
         raise DropEvent
     return event_dict
 
@@ -101,23 +103,26 @@ def add_default_keys(current_logger, method_name: str, event_dict: MutableMappin
     return event_dict
 
 
-structlog.configure(
-    processors=[
+def _processors(level: LogLevel | None = None) -> list[Processor]:
+    return [
         merge_contextvars,
         add_default_keys,
-        level_filter,
+        level_filter if level is None else partial(level_filter, level=level),
         structlog.processors.StackInfoRenderer(),
         structlog.processors.format_exc_info,
         structlog.processors.JSONRenderer(),
     ]
-)
 
 
-def get_log():
-    """
-    get a instance of the JSON logger
-    """
-    log = structlog.get_logger()
+structlog.configure(processors=_processors())
+
+
+def get_log(level: LogLevel | None = None):
+    """Get a JSON logger with a fixed level or follow the global level set by set_level()."""
+    if level is None:
+        log = structlog.get_logger()
+    else:
+        log = structlog.wrap_logger(None, processors=_processors(level))
     log.trace = partial(trace, log)
     return log
 
