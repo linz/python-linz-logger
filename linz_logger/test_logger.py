@@ -27,6 +27,37 @@ def test_trace_at_debug_level(capsys):
     assert stdout == ""
 
 
+def test_per_logger_levels(capsys, monkeypatch):
+    """Only loggers without their own level follow changes to the global level."""
+    monkeypatch.setattr("linz_logger.logger.current_level", LogLevel.info)
+    default = get_log()
+    verbose = get_log(level=LogLevel.trace)
+    quiet = get_log(level=LogLevel.warning)
+
+    quiet.info("hidden")
+    verbose.trace("details")
+    default.info("before")
+    set_level(LogLevel.error)
+    default.info("hidden")
+    quiet.warning("warning")
+    verbose.debug("debug")
+
+    stdout, _ = capsys.readouterr()
+    assert [json.loads(line)["msg"] for line in stdout.splitlines()] == ["details", "before", "warning", "debug"]
+
+
+def test_bound_logger_keeps_level(capsys):
+    log = get_log(level=LogLevel.error).bind(task="import")
+    log.warning("hidden")
+    log.error("failure")
+
+    stdout, _ = capsys.readouterr()
+    event = json.loads(stdout)
+    assert event["task"] == "import"
+    assert event["level"] == LogLevel.error.value
+    assert event["msg"] == "failure"
+
+
 def test_timestamp(capsys):
     """Test timestamp is actually a timestamp"""
     set_level(LogLevel.trace)
